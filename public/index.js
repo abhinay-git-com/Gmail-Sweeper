@@ -9,6 +9,7 @@ let appState = {
   currentPage: 1,
   pageSize: 25,
   categories: {
+    otp: [],
     newsletter: [],
     social: [],
     promotions: [],
@@ -64,8 +65,15 @@ const sweepProgressPercent = document.getElementById('sweep-progress-percent');
 const progressStatus = document.getElementById('progress-status');
 const progressCounts = document.getElementById('progress-counts');
 
+// Select All Filtered and Quick Sweep Elements
+const selectAllFilteredBtn = document.getElementById('select-all-filtered-btn');
+const filteredCountBadge = document.getElementById('filtered-count-badge');
+const quickSweepForm = document.getElementById('quick-sweep-form');
+const quickSweepInput = document.getElementById('quick-sweep-input');
+
 // Category selectors
 const categorySelectors = {
+  otp: document.getElementById('select-otp'),
   newsletter: document.getElementById('select-newsletter'),
   social: document.getElementById('select-social'),
   promotions: document.getElementById('select-promotions'),
@@ -150,6 +158,16 @@ function setupEventListeners() {
   manageBlocklistBtn.addEventListener('click', openBlocklistModal);
   closeBlocklistBtn.addEventListener('click', closeBlocklistModal);
   addBlockForm.addEventListener('submit', handleAddBlock);
+
+  // Quick sweep form submit
+  if (quickSweepForm) {
+    quickSweepForm.addEventListener('submit', handleQuickSweepSubmit);
+  }
+
+  // Select all filtered button click
+  if (selectAllFilteredBtn) {
+    selectAllFilteredBtn.addEventListener('click', handleSelectAllFiltered);
+  }
 
   // Pagination Controls
   prevPageBtn.addEventListener('click', () => {
@@ -300,6 +318,7 @@ function handleLogout() {
 function runCategorization() {
   // Clear lists
   appState.categories = {
+    otp: [],
     newsletter: [],
     social: [],
     promotions: [],
@@ -309,6 +328,15 @@ function runCategorization() {
 
   const now = new Date();
   const oneYearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+
+  // OTP keywords in subject line
+  const otpKeywords = [
+    'otp', 'verification code', 'security code', 'one-time password', 
+    'one time password', 'one time passcode', 'passcode', 'verification', 
+    'verify your email', 'sign-in code', 'login code', 'activation code', 
+    'confirm code', 'security verification', 'mfa code', '2fa code', 
+    'auth code', 'temp code'
+  ];
 
   // Social domains keywords
   const socialKeywords = [
@@ -342,9 +370,16 @@ function runCategorization() {
       appState.categories.old.push(email);
     }
 
-    // 3. Social update check
+    // 3. OTP Check
+    const isOtp = otpKeywords.some(keyword => subjectLower.includes(keyword));
+    if (isOtp) {
+      appState.categories.otp.push(email);
+      categorized = true;
+    }
+
+    // 4. Social update check
     const isSocial = socialKeywords.some(keyword => fromAddrLower.includes(keyword));
-    if (isSocial) {
+    if (isSocial && !categorized) {
       appState.categories.social.push(email);
       categorized = true;
     }
@@ -372,6 +407,7 @@ function runCategorization() {
   });
 
   // Update Category Cards in UI
+  updateCategoryCardUI('otp', appState.categories.otp);
   updateCategoryCardUI('newsletter', appState.categories.newsletter);
   updateCategoryCardUI('social', appState.categories.social);
   updateCategoryCardUI('promotions', appState.categories.promotions);
@@ -463,6 +499,9 @@ function renderTable() {
     if (email.isBlocked) {
       badges.push('<span class="badge" style="background: rgba(244, 63, 94, 0.12); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.2);">Blocked</span>');
     }
+    if (appState.categories.otp.some(e => e.uid === email.uid)) {
+      badges.push('<span class="badge badge-otp">OTP</span>');
+    }
     if (appState.categories.large.some(e => e.uid === email.uid)) {
       badges.push('<span class="badge badge-large">Large</span>');
     }
@@ -481,14 +520,21 @@ function renderTable() {
 
     const senderHtml = email.isBlocked
       ? `<div class="email-sender" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;" title="${escapeHtml(email.from)}">
-          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(email.fromName || email.fromAddress || email.from)}</span>
-          <i data-lucide="ban" style="width: 0.8rem; height: 0.8rem; color: var(--danger); flex-shrink: 0;" title="Blocked Sender"></i>
+          <span class="sender-name-text">${escapeHtml(email.fromName || email.fromAddress || email.from)}</span>
+          <div style="display: flex; gap: 0.25rem; align-items: center; flex-shrink: 0;">
+            <i data-lucide="ban" style="width: 0.8rem; height: 0.8rem; color: var(--danger);" title="Blocked Sender"></i>
+          </div>
          </div>`
       : `<div class="email-sender" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;" title="${escapeHtml(email.from)}">
-          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(email.fromName || email.fromAddress || email.from)}</span>
-          <button class="icon-btn block-sender-btn" data-email="${escapeHtml(email.fromAddress)}" style="width: 1.25rem; height: 1.25rem; border-radius: 4px; padding: 0; opacity: 0; transition: opacity 0.2s;" title="Block Sender">
-            <i data-lucide="ban" style="width: 0.75rem; height: 0.75rem;"></i>
-          </button>
+          <span class="sender-name-text">${escapeHtml(email.fromName || email.fromAddress || email.from)}</span>
+          <div class="sender-actions">
+            <button class="icon-btn select-sender-btn" data-email="${escapeHtml(email.fromAddress)}" style="width: 1.25rem; height: 1.25rem; border-radius: 4px; padding: 0;" title="Select all from this sender">
+              <i data-lucide="check-square" style="width: 0.75rem; height: 0.75rem;"></i>
+            </button>
+            <button class="icon-btn block-sender-btn" data-email="${escapeHtml(email.fromAddress)}" style="width: 1.25rem; height: 1.25rem; border-radius: 4px; padding: 0;" title="Block Sender">
+              <i data-lucide="ban" style="width: 0.75rem; height: 0.75rem;"></i>
+            </button>
+          </div>
          </div>`;
 
     row.innerHTML = `
@@ -507,7 +553,17 @@ function renderTable() {
       <td>
         <div class="email-subject-wrap">
           <span class="email-subject" title="${escapeHtml(email.subject)}">${escapeHtml(email.subject)}</span>
-          ${badges.join('')}
+          <div class="subject-actions">
+            <button class="icon-btn select-subject-btn" data-subject="${escapeHtml(email.subject)}" style="width: 1.25rem; height: 1.25rem; border-radius: 4px; padding: 0;" title="Select all with this subject">
+              <i data-lucide="list-checks" style="width: 0.75rem; height: 0.75rem;"></i>
+            </button>
+            <button class="icon-btn filter-subject-btn" data-subject="${escapeHtml(email.subject)}" style="width: 1.25rem; height: 1.25rem; border-radius: 4px; padding: 0;" title="Filter by this subject">
+              <i data-lucide="search" style="width: 0.75rem; height: 0.75rem;"></i>
+            </button>
+          </div>
+          <div class="badges-wrap" style="display: flex; gap: 0.25rem;">
+            ${badges.join('')}
+          </div>
         </div>
       </td>
       <td class="text-right">
@@ -544,8 +600,43 @@ function renderTable() {
       });
     }
 
+    // Select all from sender click handler
+    const selectSenderBtn = row.querySelector('.select-sender-btn');
+    if (selectSenderBtn) {
+      selectSenderBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const sender = selectSenderBtn.dataset.email;
+        selectEmailsBySender(sender);
+      });
+    }
+
+    // Select all with subject click handler
+    const selectSubjectBtn = row.querySelector('.select-subject-btn');
+    if (selectSubjectBtn) {
+      selectSubjectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const subject = selectSubjectBtn.dataset.subject;
+        selectEmailsBySubject(subject);
+      });
+    }
+
+    // Filter by subject click handler
+    const filterSubjectBtn = row.querySelector('.filter-subject-btn');
+    if (filterSubjectBtn) {
+      filterSubjectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const subject = filterSubjectBtn.dataset.subject;
+        tableSearch.value = subject;
+        appState.currentPage = 1;
+        applyFilters();
+      });
+    }
+
     emailsTbody.appendChild(row);
   });
+
+  // Initialize dynamic row action icons
+  lucide.createIcons();
 
   updatePaginationUI(total);
 }
@@ -653,13 +744,95 @@ function updateSelectionIndicator() {
   // If all emails in a category are selected, check the category checkbox.
   Object.keys(categorySelectors).forEach(category => {
     const list = appState.categories[category];
-    if (list.length === 0) {
+    if (!list || list.length === 0) {
       categorySelectors[category].checked = false;
       return;
     }
     const allSelected = list.every(e => appState.selectedUids.has(e.uid));
     categorySelectors[category].checked = allSelected;
   });
+
+  // "Select all matching" banner logic
+  const totalFiltered = appState.filteredEmails.length;
+  // If some are selected, and we haven't selected ALL filtered emails
+  if (count > 0 && count < totalFiltered) {
+    selectAllFilteredBtn.classList.remove('hidden');
+    filteredCountBadge.textContent = totalFiltered;
+  } else {
+    selectAllFilteredBtn.classList.add('hidden');
+  }
+}
+
+// Quick selection actions & Quick Sweep by Sender helper functions
+
+function selectEmailsBySender(sender) {
+  if (!sender) return;
+  const senderLower = sender.toLowerCase();
+  let count = 0;
+  appState.allEmails.forEach(email => {
+    if (email.fromAddress.toLowerCase() === senderLower) {
+      appState.selectedUids.add(email.uid);
+      count++;
+    }
+  });
+  renderTable();
+  updateSelectionIndicator();
+  showToast(`Selected all ${count} emails from ${sender}.`, 'success');
+}
+
+function selectEmailsBySubject(subject) {
+  if (!subject) return;
+  const subjectLower = subject.toLowerCase();
+  let count = 0;
+  appState.allEmails.forEach(email => {
+    if (email.subject.toLowerCase() === subjectLower) {
+      appState.selectedUids.add(email.uid);
+      count++;
+    }
+  });
+  renderTable();
+  updateSelectionIndicator();
+  showToast(`Selected all ${count} emails with subject "${subject}".`, 'success');
+}
+
+function handleSelectAllFiltered() {
+  const total = appState.filteredEmails.length;
+  appState.filteredEmails.forEach(email => {
+    appState.selectedUids.add(email.uid);
+  });
+  renderTable();
+  updateSelectionIndicator();
+  showToast(`Selected all ${total} matching emails.`, 'success');
+}
+
+async function handleQuickSweepSubmit(e) {
+  e.preventDefault();
+  const query = quickSweepInput.value.trim().toLowerCase();
+  if (!query) return;
+
+  // Find matches from sender address or domain name
+  const matches = appState.allEmails.filter(email => {
+    const fromAddress = email.fromAddress.toLowerCase();
+    return fromAddress.includes(query);
+  });
+
+  if (matches.length === 0) {
+    showToast(`No emails found matching sender or domain: "${query}"`, 'info');
+    return;
+  }
+
+  // Add matching email UIDs to selections
+  matches.forEach(email => {
+    appState.selectedUids.add(email.uid);
+  });
+
+  renderTable();
+  updateSelectionIndicator();
+  quickSweepInput.value = '';
+
+  // Prompt sweep confirmation modal
+  openSweepModal();
+  showToast(`Selected ${matches.length} emails matching "${query}".`, 'success');
 }
 
 // ----------------------------------------------------

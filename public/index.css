@@ -43,6 +43,9 @@
   --old-color: #d946ef;
   --old-rgb: 217, 70, 239;
 
+  --otp-color: #10b981;
+  --otp-rgb: 16, 185, 129;
+
   /* Effects */
   --blur: 16px;
   --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -802,6 +805,7 @@ a:hover {
 .category-card[data-category="promotions"] input:checked ~ .checkmark { background-color: var(--promotions-color); border-color: var(--promotions-color); }
 .category-card[data-category="large"] input:checked ~ .checkmark { background-color: var(--large-color); border-color: var(--large-color); }
 .category-card[data-category="old"] input:checked ~ .checkmark { background-color: var(--old-color); border-color: var(--old-color); }
+.category-card[data-category="otp"] input:checked ~ .checkmark { background-color: var(--otp-color); border-color: var(--otp-color); }
 
 /* Table Section styling */
 .table-container {
@@ -976,6 +980,7 @@ tr:hover:not(.empty-row) td {
 .badge-promotions { background: rgba(245, 158, 11, 0.12); color: var(--promotions-color); border: 1px solid rgba(245, 158, 11, 0.2); }
 .badge-large { background: rgba(249, 115, 22, 0.12); color: var(--large-color); border: 1px solid rgba(249, 115, 22, 0.2); }
 .badge-old { background: rgba(217, 70, 239, 0.12); color: var(--old-color); border: 1px solid rgba(217, 70, 239, 0.2); }
+.badge-otp { background: rgba(16, 185, 129, 0.12); color: var(--otp-color); border: 1px solid rgba(16, 185, 129, 0.2); }
 
 .email-date {
   color: var(--text-muted);
@@ -1291,3 +1296,129 @@ tr:hover:not(.empty-row) td {
     align-items: center;
   }
 }
+
+/* Custom styles for hover actions, select-all banner, and quick sweep */
+tr:hover .sender-actions,
+tr:hover .subject-actions {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.select-all-banner {
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: var(--primary);
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  outline: none;
+}
+
+.select-all-banner:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.select-all-banner.hidden {
+  display: none !important;
+}
+
+.console-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.quick-sweep-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  transition: var(--transition);
+}
+
+.quick-sweep-group:focus-within {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger-glow);
+}
+
+.quick-sweep-group input {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+  outline: none;
+  min-width: 180px;
+}
+
+.quick-sweep-group input::placeholder {
+  color: var(--text-muted);
+}
+
+.quick-sweep-group button {
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.2);
+  color: var(--danger);
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: var(--transition);
+  outline: none;
+}
+
+.quick-sweep-group button:hover {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+.email-subject-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.email-subject {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sender-actions,
+.subject-actions {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.sender-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

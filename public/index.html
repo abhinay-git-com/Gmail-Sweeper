@@ -135,11 +135,25 @@
             <div class="console-left">
               <h2>Inbox Cleanup Console</h2>
               <p>Filter by category, select unwanted messages, and sweep them to Gmail's Trash folder.</p>
-              <div class="selection-indicator">
-                <span id="selected-count-badge">0</span> emails selected (<span id="selected-size-badge">0 KB</span>)
+              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+                <div class="selection-indicator">
+                  <span id="selected-count-badge">0</span> emails selected (<span id="selected-size-badge">0 KB</span>)
+                </div>
+                <button id="select-all-filtered-btn" class="select-all-banner hidden">
+                  Select all <span id="filtered-count-badge">0</span> matching emails
+                </button>
               </div>
             </div>
             <div class="console-actions">
+              <!-- Quick Sweep Form -->
+              <form id="quick-sweep-form" class="quick-sweep-group">
+                <input type="text" id="quick-sweep-input" required placeholder="Quick sweep email or domain...">
+                <button type="submit" id="quick-sweep-btn">
+                  <i data-lucide="zap"></i>
+                  <span>Sweep Sender</span>
+                </button>
+              </form>
+
               <button id="sweep-btn" class="btn btn-danger disabled" disabled>
                 <i data-lucide="trash-2"></i>
                 <span>Sweep to Trash</span>
@@ -219,6 +233,29 @@
             </div>
           </div>
 
+          <!-- OTPs & Verification -->
+          <div class="category-card glass-panel" data-category="otp">
+            <div class="card-accent" style="background: var(--otp-color);"></div>
+            <div class="card-icon" style="color: var(--otp-color); background: rgba(var(--otp-rgb), 0.1);">
+              <i data-lucide="key-round"></i>
+            </div>
+            <div class="card-meta">
+              <h3>OTPs & Verification</h3>
+              <p>One-time codes & security alerts</p>
+            </div>
+            <div class="card-stats">
+              <span class="count" id="count-otp">0</span>
+              <span class="size" id="size-otp">0 KB</span>
+            </div>
+            <div class="card-select-all">
+              <label class="custom-checkbox">
+                <input type="checkbox" id="select-otp">
+                <span class="checkmark"></span>
+                Select category
+              </label>
+            </div>
+          </div>
+
           <!-- Large Files -->
           <div class="category-card glass-panel" data-category="large">
             <div class="card-accent" style="background: var(--large-color);"></div>
@@ -273,6 +310,7 @@
             <!-- Filter Tabs -->
             <div class="tab-filters">
               <button class="tab-btn active" data-filter="all">All Scanned (<span id="tab-count-all">0</span>)</button>
+              <button class="tab-btn" data-filter="otp">OTPs</button>
               <button class="tab-btn" data-filter="newsletter">Newsletters</button>
               <button class="tab-btn" data-filter="social">Social</button>
               <button class="tab-btn" data-filter="promotions">Promotions</button>
