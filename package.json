@@ -1,0 +1,15 @@
+{
+  "name": "gmail-sweeper",
+  "version": "1.0.0",
+  "description": "Scan, categorize, and bulk-delete unwanted emails from Gmail securely.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "imapflow": "^1.0.156"
+  }
+}

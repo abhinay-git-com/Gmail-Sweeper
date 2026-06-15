@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gmail Sweeper | Clean Your Inbox Instantly</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="glow-bg"></div>
+  
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <i data-lucide="sparkles"></i>
+        </div>
+        <h1>Gmail Sweeper</h1>
+      </div>
+      <div id="user-badge" class="user-badge hidden">
+        <i data-lucide="user"></i>
+        <span id="user-email-display">user@gmail.com</span>
+        <button id="manage-blocklist-btn" class="icon-btn" title="Blocked Senders" style="margin-left: 0.5rem; color: var(--old-color);">
+          <i data-lucide="ban"></i>
+        </button>
+        <button id="logout-btn" class="icon-btn" title="Disconnect" style="margin-left: 0.25rem;">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWPORT -->
+    <main class="main-content">
+      
+      <!-- 1. AUTHENTICATION VIEW -->
+      <section id="auth-view" class="view-section active">
+        <div class="auth-card glass-panel">
+          <div class="card-header">
+            <h2>Connect to Gmail</h2>
+            <p>Gmail Sweeper runs entirely locally. Your credentials never leave your machine.</p>
+          </div>
+          
+          <form id="auth-form" class="auth-form">
+            <div class="form-group">
+              <label for="email"><i data-lucide="mail"></i> Gmail Address</label>
+              <input type="email" id="email" required placeholder="your.name@gmail.com" autocomplete="email">
+            </div>
+            
+            <div class="form-group">
+              <label for="password"><i data-lucide="key-round"></i> Gmail App Password</label>
+              <input type="password" id="password" required placeholder="xxxx xxxx xxxx xxxx" autocomplete="current-password">
+            </div>
+
+            <div class="form-group row-group">
+              <div class="scan-limit-group">
+                <label for="scan-limit"><i data-lucide="sliders"></i> Scan Limit</label>
+                <select id="scan-limit">
+                  <option value="500">Last 500 emails (Fast)</option>
+                  <option value="1000" selected>Last 1,000 emails (Recommended)</option>
+                  <option value="2000">Last 2,000 emails</option>
+                  <option value="5000">Last 5,000 emails (Takes longer)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="connect-btn">
+              <span>Connect & Scan Inbox</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </form>
+
+          <div class="info-divider"><span>How to connect?</span></div>
+
+          <div class="setup-instructions">
+            <div class="instruction-step">
+              <div class="step-num">1</div>
+              <div class="step-content">
+                <h3>Enable IMAP in Gmail Settings</h3>
+                <p>Go to your Gmail web interface, click the <strong>Settings (gear)</strong> &gt; <strong>See all settings</strong> &gt; <strong>Forwarding and POP/IMAP</strong>, select <strong>Enable IMAP</strong>, and click <strong>Save Changes</strong>.</p>
+              </div>
+            </div>
+            <div class="instruction-step">
+              <div class="step-num">2</div>
+              <div class="step-content">
+                <h3>Generate an App Password</h3>
+                <p>Gmail requires App Passwords for third-party scripts. Go to your <a href="https://myaccount.google.com/" target="_blank" rel="noopener">Google Account Settings</a> &gt; <strong>Security</strong> &gt; search for <strong>App Passwords</strong> (make sure 2FA is on). Name it "Gmail Sweeper" and copy the 16-character code.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LOADING & SCANNING VIEW -->
+      <section id="loading-view" class="view-section">
+        <div class="loading-card glass-panel text-center">
+          <div class="scanner-animation">
+            <div class="radar-sweep"></div>
+            <div class="radar-dots">
+              <i data-lucide="mail" class="dot-icon"></i>
+            </div>
+          </div>
+          <h2 id="loading-title">Connecting to Gmail...</h2>
+          <p id="loading-subtitle">Establishing secure SSL connection to imap.gmail.com</p>
+          
+          <div class="loading-progress-container">
+            <div class="loading-progress-bar">
+              <div id="loading-progress" class="loading-progress-fill" style="width: 10%;"></div>
+            </div>
+            <span id="loading-percent">10%</span>
+          </div>
+
+          <div class="loading-steps">
+            <div id="step-connect" class="loading-step active"><i data-lucide="circle-dashed"></i> Establish SSL Connection</div>
+            <div id="step-auth" class="loading-step"><i data-lucide="circle-dashed"></i> Authenticate Credentials</div>
+            <div id="step-lock" class="loading-step"><i data-lucide="circle-dashed"></i> Open Inbox & Acquire Lock</div>
+            <div id="step-fetch" class="loading-step"><i data-lucide="circle-dashed"></i> Scanning Email Envelopes</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. DASHBOARD VIEW -->
+      <section id="dashboard-view" class="view-section">
+        
+        <!-- Dashboard Header / Overview -->
+        <div class="dashboard-grid-top">
+          <!-- Total stats and sweep trigger -->
+          <div class="sweep-console-card glass-panel">
+            <div class="console-left">
+              <h2>Inbox Cleanup Console</h2>
+              <p>Filter by category, select unwanted messages, and sweep them to Gmail's Trash folder.</p>
+              <div class="selection-indicator">
+                <span id="selected-count-badge">0</span> emails selected (<span id="selected-size-badge">0 KB</span>)
+              </div>
+            </div>
+            <div class="console-actions">
+              <button id="sweep-btn" class="btn btn-danger disabled" disabled>
+                <i data-lucide="trash-2"></i>
+                <span>Sweep to Trash</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category cards (Grid of 5 filter widgets) -->
+        <div class="category-grid">
+          <!-- Newsletters -->
+          <div class="category-card glass-panel" data-category="newsletter">
+            <div class="card-accent" style="background: var(--newsletter-color);"></div>
+            <div class="card-icon" style="color: var(--newsletter-color); background: rgba(var(--newsletter-rgb), 0.1);">
+              <i data-lucide="rss"></i>
+            </div>
+            <div class="card-meta">
+              <h3>Newsletters</h3>
+              <p>Mailing lists & subscriptions</p>
+            </div>
+            <div class="card-stats">
+              <span class="count" id="count-newsletter">0</span>
+              <span class="size" id="size-newsletter">0 KB</span>
+            </div>
+            <div class="card-select-all">
+              <label class="custom-checkbox">
+                <input type="checkbox" id="select-newsletter">
+                <span class="checkmark"></span>
+                Select category
+              </label>
+            </div>
+          </div>
+
+          <!-- Social updates -->
+          <div class="category-card glass-panel" data-category="social">
+            <div class="card-accent" style="background: var(--social-color);"></div>
+            <div class="card-icon" style="color: var(--social-color); background: rgba(var(--social-rgb), 0.1);">
+              <i data-lucide="users"></i>
+            </div>
+            <div class="card-meta">
+              <h3>Social Media</h3>
+              <p>LinkedIn, X, Facebook, etc.</p>
+            </div>
+            <div class="card-stats">
+              <span class="count" id="count-social">0</span>
+              <span class="size" id="size-social">0 KB</span>
+            </div>
+            <div class="card-select-all">
+              <label class="custom-checkbox">
+                <input type="checkbox" id="select-social">
+                <span class="checkmark"></span>
+                Select category
+              </label>
+            </div>
+          </div>
+
+          <!-- Promotions -->
+          <div class="category-card glass-panel" data-category="promotions">
+            <div class="card-accent" style="background: var(--promotions-color);"></div>
+            <div class="card-icon" style="color: var(--promotions-color); background: rgba(var(--promotions-rgb), 0.1);">
+              <i data-lucide="tag"></i>
+            </div>
+            <div class="card-meta">
+              <h3>Promotions</h3>
+              <p>Deals, sales, and marketing</p>
+            </div>
+            <div class="card-stats">
+              <span class="count" id="count-promotions">0</span>
+              <span class="size" id="size-promotions">0 KB</span>
+            </div>
+            <div class="card-select-all">
+              <label class="custom-checkbox">
+                <input type="checkbox" id="select-promotions">
+                <span class="checkmark"></span>
+                Select category
+              </label>
+            </div>
+          </div>
+
+          <!-- Large Files -->
+          <div class="category-card glass-panel" data-category="large">
+            <div class="card-accent" style="background: var(--large-color);"></div>
+            <div class="card-icon" style="color: var(--large-color); background: rgba(var(--large-rgb), 0.1);">
+              <i data-lucide="file-warning"></i>
+            </div>
+            <div class="card-meta">
+              <h3>Large Emails</h3>
+              <p>Messages larger than 5 MB</p>
+            </div>
+            <div class="card-stats">
+              <span class="count" id="count-large">0</span>
+              <span class="size" id="size-large">0 KB</span>
+            </div>
+            <div class="card-select-all">
+              <label class="custom-checkbox">
+                <input type="checkbox" id="select-large">
+                <span class="checkmark"></span>
+                Select category
+              </label>
+            </div>
+          </div>
+
+          <!-- Old Mail -->
+          <div class="category-card glass-panel" data-category="old">
+            <div class="card-accent" style="background: var(--old-color);"></div>
+            <div class="card-icon" style="color: var(--old-color); background: rgba(var(--old-rgb), 0.1);">
+              <i data-lucide="calendar"></i>
+            </div>
+            <div class="card-meta">
+              <h3>Old Emails</h3>
+              <p>Older than 1 year</p>
+            </div>
+            <div class="card-stats">
+              <span class="count" id="count-old">0</span>
+              <span class="size" id="size-old">0 KB</span>
+            </div>
+            <div class="card-select-all">
+              <label class="custom-checkbox">
+                <input type="checkbox" id="select-old">
+                <span class="checkmark"></span>
+                Select category
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter tabs & Table Section -->
+        <div class="table-container glass-panel">
+          
+          <div class="table-header-controls">
+            <!-- Filter Tabs -->
+            <div class="tab-filters">
+              <button class="tab-btn active" data-filter="all">All Scanned (<span id="tab-count-all">0</span>)</button>
+              <button class="tab-btn" data-filter="newsletter">Newsletters</button>
+              <button class="tab-btn" data-filter="social">Social</button>
+              <button class="tab-btn" data-filter="promotions">Promotions</button>
+              <button class="tab-btn" data-filter="large">Large</button>
+              <button class="tab-btn" data-filter="old">Old</button>
+            </div>
+
+            <!-- Search and operations -->
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="table-search" placeholder="Filter current list...">
+            </div>
+          </div>
+
+          <!-- Interactive Table -->
+          <div class="table-wrapper">
+            <table id="emails-table">
+              <thead>
+                <tr>
+                  <th width="40px">
+                    <label class="custom-checkbox header-checkbox">
+                      <input type="checkbox" id="master-select">
+                      <span class="checkmark"></span>
+                    </label>
+                  </th>
+                  <th width="180px">Date</th>
+                  <th width="220px">Sender</th>
+                  <th>Subject</th>
+                  <th width="100px" class="text-right">Size</th>
+                </tr>
+              </thead>
+              <tbody id="emails-tbody">
+                <!-- Javascript will inject table rows here -->
+                <tr>
+                  <td colspan="5" class="text-center empty-row">
+                    <div class="no-data-msg">
+                      <i data-lucide="mail-search"></i>
+                      <p>No emails scanned yet.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Footer / Pagination -->
+          <div class="table-footer">
+            <div class="pagination-info">
+              Showing <span id="paginated-start">0</span> - <span id="paginated-end">0</span> of <span id="paginated-total">0</span> emails
+            </div>
+            <div class="pagination-controls">
+              <button id="prev-page-btn" class="icon-btn-text" disabled><i data-lucide="chevron-left"></i> Prev</button>
+              <div id="pages-container" class="pages-list">
+                <!-- Javascript will inject page numbers -->
+              </div>
+              <button id="next-page-btn" class="icon-btn-text" disabled>Next <i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- SWEPING OVERLAY MODAL -->
+  <div id="sweep-modal" class="modal-overlay">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <i data-lucide="alert-triangle" class="warning-icon"></i>
+        <h2>Sweep Selected Emails?</h2>
+      </div>
+      <div class="modal-body">
+        <p>You are about to move <strong id="modal-selected-count">0</strong> emails (approx. <strong id="modal-selected-size">0 KB</strong>) to your Gmail Trash folder.</p>
+        <p class="warning-subtext">Gmail automatically permanently deletes emails in the Trash after 30 days. You can recover these emails in Gmail's web interface before then if needed.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-sweep-btn" class="btn btn-secondary">Cancel</button>
+        <button id="confirm-sweep-btn" class="btn btn-danger">Yes, Sweep Emails</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS MODAL FOR BULK DELETION -->
+  <div id="progress-modal" class="modal-overlay">
+    <div class="modal-card glass-panel text-center">
+      <div class="sweeping-animation">
+        <i data-lucide="trash-2" class="broom-icon animate-sweep"></i>
+      </div>
+      <h2>Sweeping Inbox...</h2>
+      <p id="progress-status">Moving selected messages to trash...</p>
+      
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div id="sweep-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <span id="sweep-progress-percent">0%</span>
+      </div>
+      
+      <p class="progress-detail" id="progress-counts">Processed 0 of 0 messages</p>
+    </div>
+  </div>
+
+  <!-- BLOCKLIST MANAGEMENT MODAL -->
+  <div id="blocklist-modal" class="modal-overlay">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <i data-lucide="ban" class="warning-icon" style="color: var(--old-color);"></i>
+        <h2>Blocked Senders & Domains</h2>
+      </div>
+      <div class="modal-body">
+        <p>Emails from these senders/domains will be marked as <strong>Blocked</strong> and automatically pre-selected for trashing on every scan.</p>
+        
+        <form id="add-block-form" style="display: flex; gap: 0.5rem; margin: 1rem 0;">
+          <input type="text" id="new-block-input" required placeholder="email@address.com or domain.com" style="flex: 1; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: rgba(8, 12, 20, 0.6); border: 1px solid var(--border-color); color: #fff; font-family: var(--font-body); font-size: 0.85rem;">
+          <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;"><i data-lucide="plus"></i> Block</button>
+        </form>
+
+        <div class="blocklist-container" style="max-height: 200px; overflow-y: auto; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+          <ul id="blocklist-ul" style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; padding: 0;">
+            <!-- Blocked senders will be loaded here -->
+            <li class="empty-blocklist" style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 1rem 0;">No blocked senders yet.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="close-blocklist-btn" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT NOTIFICATION SYSTEM -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Lucide Icons initialization -->
+  <script>
+    lucide.createIcons();
+  </script>
+  <!-- Main Application Script -->
+  <script src="index.js"></script>
+</body>
+</html>
